@@ -36,4 +36,27 @@ class RetrievalAnswerServiceTest {
         assertThat(response.sources()).isEmpty();
         assertThat(response.answer()).contains("could not find");
     }
+
+    @Test
+    void filtersWeakSecondarySourcesOutOfTheFinalAnswer() {
+        Retriever retriever = (question, limit) -> List.of(
+                new RetrievalResult(
+                        new KnowledgeDocument("leave.md", "Leave", "Employees receive 20 paid vacation days."),
+                        1.0,
+                        "Employees receive 20 paid vacation days."
+                ),
+                new RetrievalResult(
+                        new KnowledgeDocument("faq.md", "FAQ", "Onboarding takes two business days."),
+                        0.2,
+                        "Onboarding takes two business days."
+                )
+        );
+        var service = new RetrievalAnswerService(retriever);
+
+        AnswerResponse response = service.answer("How many vacation days do employees get?");
+
+        assertThat(response.answer()).contains("20 paid vacation days");
+        assertThat(response.answer()).doesNotContain("Onboarding");
+        assertThat(response.sources()).extracting(AnswerResponse.Source::id).containsExactly("leave.md");
+    }
 }

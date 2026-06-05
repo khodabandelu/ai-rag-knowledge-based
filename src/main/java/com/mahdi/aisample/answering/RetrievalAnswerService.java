@@ -30,9 +30,10 @@ public class RetrievalAnswerService implements AnswerService {
             );
         }
 
-        String answer = composeAnswer(results);
-        double confidence = confidence(results.getFirst().score());
-        List<AnswerResponse.Source> sources = results.stream()
+        List<RetrievalResult> selectedResults = selectRelevantResults(results);
+        String answer = composeAnswer(selectedResults);
+        double confidence = confidence(selectedResults.getFirst().score());
+        List<AnswerResponse.Source> sources = selectedResults.stream()
                 .map(result -> new AnswerResponse.Source(
                         result.document().id(),
                         result.document().title(),
@@ -41,6 +42,13 @@ public class RetrievalAnswerService implements AnswerService {
                 ))
                 .toList();
         return new AnswerResponse(question, answer, confidence, sources);
+    }
+
+    private List<RetrievalResult> selectRelevantResults(List<RetrievalResult> results) {
+        double minimumScore = results.getFirst().score() * 0.6;
+        return results.stream()
+                .filter(result -> result.score() >= minimumScore)
+                .toList();
     }
 
     private String composeAnswer(List<RetrievalResult> results) {
