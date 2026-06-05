@@ -1,0 +1,20 @@
+# Tasks
+
+## Completed
+
+- Created local NovaPay knowledge documents.
+- Implemented document loading from `docs/` with classpath fallback.
+- Implemented keyword retrieval with stop-word filtering.
+- Implemented source-grounded answer composition.
+- Added REST endpoints for health, document listing, and asking questions.
+- Added request validation and API error handling.
+- Added unit and integration tests.
+- Added README and agentic-brain documentation.
+
+## Remaining
+
+- Add GitHub remote and push the repository.
+- Record a 2 to 3 minute demo video or capture screenshots.
+- Optionally add Dockerfile for reviewer convenience.
+- Optionally replace keyword retrieval with embeddings while keeping deterministic fallback.
+- Optionally add chat session memory for follow-up questions.
