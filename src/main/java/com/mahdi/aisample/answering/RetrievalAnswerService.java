@@ -2,12 +2,14 @@ package com.mahdi.aisample.answering;
 
 import com.mahdi.aisample.retrieval.RetrievalResult;
 import com.mahdi.aisample.retrieval.Retriever;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 import java.text.DecimalFormat;
 import java.util.List;
 
 @Service
+@Profile("!openai")
 public class RetrievalAnswerService implements AnswerService {
     private static final int SOURCE_LIMIT = 3;
     private static final DecimalFormat CONFIDENCE_FORMAT = new DecimalFormat("0.00");

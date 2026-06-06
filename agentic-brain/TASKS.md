@@ -5,7 +5,9 @@
 - Created local NovaPay knowledge documents.
 - Implemented document loading from `docs/` with classpath fallback.
 - Implemented keyword retrieval with stop-word filtering.
-- Implemented source-grounded answer composition.
+- Implemented source-grounded deterministic answer composition.
+- Added optional Spring AI/OpenAI answer generation behind the `AnswerService` interface.
+- Added profile-based runtime modes: default `local` and optional `openai`.
 - Added REST endpoints for health, document listing, and asking questions.
 - Added request validation and API error handling.
 - Added unit and integration tests.

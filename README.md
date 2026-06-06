@@ -2,7 +2,7 @@
 
 A small Spring Boot API that answers questions from a local company knowledge base in `docs/`.
 
-The project is intentionally deterministic: it does not require an LLM API key. Retrieval and answer composition are separated from the HTTP layer so the answering engine can later be replaced by an LLM-backed RAG flow without changing the API contract.
+The default runtime is deterministic and does not require an API key. The project also includes an optional Spring AI/OpenAI answer service that can be enabled with the `openai` profile. Retrieval stays local in both modes, and the LLM is only used to write a concise source-grounded answer from retrieved excerpts.
 
 ## MVP
 
@@ -10,12 +10,33 @@ The project is intentionally deterministic: it does not require an LLM API key. 
 - Retrieve the most relevant documents with keyword scoring
 - Return an answer, confidence, and source excerpts
 - Expose a small HTTP API
+- Support optional Spring AI/OpenAI answer generation
 - Include agent context, memory, tasks, and evaluation cases under `agentic-brain/`
 
-## Run
+## Run Locally Without OpenAI
 
 ```bash
 ./gradlew bootRun
+```
+
+This uses the default `local` profile and the deterministic `RetrievalAnswerService`.
+
+## Run With Spring AI/OpenAI
+
+Do not commit API keys. Put the key in an environment variable:
+
+```bash
+export OPENAI_API_KEY='your-api-key'
+./gradlew bootRun --args='--spring.profiles.active=openai'
+```
+
+OpenAI settings live in `src/main/resources/application-openai.properties`:
+
+```properties
+spring.ai.model.chat=openai
+spring.ai.openai.api-key=${OPENAI_API_KEY}
+spring.ai.openai.chat.model=gpt-4o-mini
+spring.ai.openai.chat.temperature=0.2
 ```
 
 ## Test
@@ -23,6 +44,8 @@ The project is intentionally deterministic: it does not require an LLM API key. 
 ```bash
 ./gradlew test
 ```
+
+Tests run in local mode and do not call OpenAI.
 
 ## API
 
@@ -69,27 +92,30 @@ Example response:
 - `api`: REST controllers and exception handling only
 - `docs`: knowledge document model and document loading
 - `retrieval`: retrieval interface and keyword scorer
-- `answering`: answer contract and answer composition service
+- `answering`: answer contract, deterministic answer service, and Spring AI/OpenAI answer service
 
-This keeps retrieval and answering independent from Spring WebFlux execution details.
+This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API.
 
 ## AI Coding Usage
 
-I used Codex as the AI coding assistant for scaffolding, refactoring, and test coverage. I kept the deterministic retrieval design manually because an LLM-only answer path would make the test harder to run and evaluate without API keys.
+I used Codex as the AI coding assistant for scaffolding, refactoring, test coverage, and adding the Spring AI integration behind the existing backend abstraction.
 
 Manual corrections made during the session:
 
 - Changed Java toolchain from 26 to 21 to match the local runtime.
 - Added root-level `docs/` because the test explicitly requires it.
-- Removed the unused OpenAI dependency path from the MVP because the bot should run locally without credentials.
+- Kept local deterministic retrieval as the default path so the project runs without credentials.
+- Added Spring AI/OpenAI as an optional profile instead of hard-wiring it into the controller.
 - Kept answer generation source-grounded instead of free-form to avoid hallucinated company policy.
+- Disabled non-chat Spring AI model auto-configurations so local tests do not require OpenAI credentials.
 
 ## Suggested Demo Screenshots
 
 Capture these for submission:
 
 1. `./gradlew test` passing
-2. `./gradlew bootRun` running
+2. `./gradlew bootRun` running in local mode
 3. `curl http://localhost:8080/docs`
 4. `curl -s http://localhost:8080/ask -H 'Content-Type: application/json' -d '{"question":"How many vacation days do employees get?"}'`
-5. Git history showing at least five meaningful commits
+5. Optional: `./gradlew bootRun --args='--spring.profiles.active=openai'` with `OPENAI_API_KEY` set
+6. Git history showing at least five meaningful commits

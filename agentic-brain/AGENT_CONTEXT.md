@@ -2,16 +2,20 @@
 
 ## Project Summary
 
-This repository is a Spring Boot 4 / Java 21 API for a deterministic company knowledge bot. It answers from local Markdown documents under `docs/`.
+This repository is a Spring Boot 4 / Java 21 API for a company knowledge bot. It answers from local Markdown documents under `docs/`.
+
+The default profile is `local`, which uses deterministic retrieval and answer composition. The optional `openai` profile uses Spring AI `ChatClient` to write an answer from retrieved source excerpts.
 
 ## Important Paths
 
 - `docs/`: source company knowledge files used by the app during local runs.
 - `src/main/resources/docs/`: fallback packaged docs.
+- `src/main/resources/application.properties`: default local configuration.
+- `src/main/resources/application-openai.properties`: Spring AI/OpenAI configuration.
 - `src/main/java/com/mahdi/aisample/api`: HTTP API layer.
 - `src/main/java/com/mahdi/aisample/docs`: document model and loading.
 - `src/main/java/com/mahdi/aisample/retrieval`: retrieval abstraction and keyword implementation.
-- `src/main/java/com/mahdi/aisample/answering`: answer contract and answer composition.
+- `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, and OpenAI answer service.
 - `src/test/java/com/mahdi/aisample`: unit and API tests.
 
 ## Run Commands
@@ -21,11 +25,19 @@ This repository is a Spring Boot 4 / Java 21 API for a deterministic company kno
 ./gradlew bootRun
 ```
 
+To run with OpenAI:
+
+```bash
+export OPENAI_API_KEY='your-api-key'
+./gradlew bootRun --args='--spring.profiles.active=openai'
+```
+
 ## Design Rules for Future Agents
 
 - Keep HTTP controllers thin.
 - Do not put retrieval logic in controllers.
-- Do not add an LLM dependency unless the local deterministic path remains usable.
+- Keep the local deterministic path usable even when adding LLM features.
+- Do not commit API keys or secrets.
 - Add tests for each behavior change.
 - If adding new docs, update `agentic-brain/EVALS.md` with at least one question.
 

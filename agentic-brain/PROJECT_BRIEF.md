@@ -2,9 +2,14 @@
 
 ## What I Built
 
-Mini Company Knowledge Bot is a small Spring Boot API that answers questions using only local Markdown files in `docs/`.
+Mini Company Knowledge Bot is a small Spring Boot API that answers questions using local Markdown files in `docs/`.
 
 The fictional company is NovaPay, a B2B payments provider. The knowledge base covers FAQ, leave policy, product overview, and support handling.
+
+The application has two answer modes:
+
+- `local`: deterministic keyword retrieval and source-grounded answer composition. This is the default and requires no API key.
+- `openai`: Spring AI/OpenAI answer generation using retrieved source excerpts as context. This requires `OPENAI_API_KEY` and is enabled with the `openai` profile.
 
 ## MVP Scope
 
@@ -12,6 +17,7 @@ The fictional company is NovaPay, a B2B payments provider. The knowledge base co
 - Load documents at application startup.
 - Retrieve relevant documents for a user question.
 - Compose a source-grounded answer with confidence and excerpts.
+- Optionally use Spring AI/OpenAI to write the final answer from retrieved context.
 - Expose an HTTP API:
   - `GET /health`
   - `GET /docs`
@@ -21,9 +27,9 @@ The fictional company is NovaPay, a B2B payments provider. The knowledge base co
 ## Non-Goals
 
 - No external vector database.
-- No mandatory LLM API key.
+- No mandatory LLM API key for the default demo path.
 - No UI beyond HTTP/curl examples.
 
 ## Extension Path
 
-The `Retriever` and `AnswerService` interfaces are the seams for adding embeddings, OpenAI/Claude answer generation, streaming responses, user auth, or tenant-specific document stores.
+The `Retriever` and `AnswerService` interfaces are the seams for adding embeddings, persistent vector storage, streaming responses, user auth, tenant-specific document stores, or chat session memory.
