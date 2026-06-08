@@ -17,14 +17,14 @@ public class OpenAiAnswerService implements AnswerService {
     private static final double MIN_RELIABLE_VECTOR_SCORE = 0.35;
 
     private final Retriever retriever;
-    private final ConversationMemory memory;
+    private final ConversationMemoryService memory;
     private final ChatClient chatClient;
     private final PromptTemplateRenderer promptTemplateRenderer;
     private final DeterministicAnswerComposer answerComposer;
 
     public OpenAiAnswerService(
             Retriever retriever,
-            ConversationMemory memory,
+            ConversationMemoryService memory,
             ChatClient.Builder chatClientBuilder,
             PromptTemplateRenderer promptTemplateRenderer,
             DeterministicAnswerComposer answerComposer
@@ -41,7 +41,7 @@ public class OpenAiAnswerService implements AnswerService {
     @Override
     public AnswerResponse answer(String question, String requestedSessionId) {
         String sessionId = memory.resolveSessionId(requestedSessionId);
-        List<ConversationMemory.Turn> recentTurns = memory.recentTurns(sessionId);
+        List<ConversationMemoryService.Turn> recentTurns = memory.recentTurns(sessionId);
         List<RetrievalResult> results = retriever.retrieve(retrievalQuery(question, recentTurns), SOURCE_LIMIT);
         if (!hasReliableRetrieval(results)) {
             AnswerResponse fallback = answerComposer.notFound(question, sessionId);
@@ -94,12 +94,12 @@ public class OpenAiAnswerService implements AnswerService {
     }
 
     private String conversationContext(String sessionId) {
-        List<ConversationMemory.Turn> turns = memory.recentTurns(sessionId);
+        List<ConversationMemoryService.Turn> turns = memory.recentTurns(sessionId);
         if (turns.isEmpty()) {
             return "No prior turns.";
         }
         StringBuilder context = new StringBuilder();
-        for (ConversationMemory.Turn turn : turns) {
+        for (ConversationMemoryService.Turn turn : turns) {
             context.append("User: ").append(turn.question()).append("\n")
                     .append("Assistant: ").append(turn.answer()).append("\n");
         }
@@ -120,11 +120,11 @@ public class OpenAiAnswerService implements AnswerService {
         return context.toString();
     }
 
-    private String retrievalQuery(String question, List<ConversationMemory.Turn> recentTurns) {
+    private String retrievalQuery(String question, List<ConversationMemoryService.Turn> recentTurns) {
         if (recentTurns.isEmpty()) {
             return question;
         }
-        ConversationMemory.Turn lastTurn = recentTurns.getLast();
+        ConversationMemoryService.Turn lastTurn = recentTurns.getLast();
         return question + "\nPrevious question: " + lastTurn.question() + "\nPrevious answer: " + lastTurn.answer();
     }
 }

@@ -10,6 +10,7 @@
 - Replaced `.md`-only document loading with Apache Tika extraction and a functional Reactor `Flux` ingestion pipeline.
 - Added real vector retrieval using Spring AI PGvector, OpenAI embeddings, and Docker Compose-managed Postgres/pgvector.
 - Added deterministic fallback policy so unknown questions do not produce random AI answers.
+- Replaced custom map-based conversation memory with Spring AI `MessageWindowChatMemory` through a small adapter service.
 - Externalized prompt templates into resource files because prompt text should be testable, reusable, and reviewable outside Java code.
 - Kept Markdown docs in root-level `docs/` to satisfy the assignment and duplicated them under resources as a packaging fallback.
 

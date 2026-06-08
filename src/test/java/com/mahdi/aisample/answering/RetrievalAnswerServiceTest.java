@@ -4,6 +4,7 @@ import com.mahdi.aisample.docs.KnowledgeDocument;
 import com.mahdi.aisample.retrieval.RetrievalResult;
 import com.mahdi.aisample.retrieval.Retriever;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 
 import java.util.List;
 
@@ -17,7 +18,7 @@ class RetrievalAnswerServiceTest {
                 1.5,
                 "NovaPay supports USD and EUR."
         ));
-        var service = new RetrievalAnswerService(retriever, new ConversationMemory(), new DeterministicAnswerComposer());
+        var service = new RetrievalAnswerService(retriever, memory(), new DeterministicAnswerComposer());
 
         AnswerResponse response = service.answer("Which currencies are supported?", null);
 
@@ -28,7 +29,7 @@ class RetrievalAnswerServiceTest {
 
     @Test
     void returnsFallbackWhenRetrieverFindsNothing() {
-        var service = new RetrievalAnswerService((question, limit) -> List.of(), new ConversationMemory(), new DeterministicAnswerComposer());
+        var service = new RetrievalAnswerService((question, limit) -> List.of(), memory(), new DeterministicAnswerComposer());
 
         AnswerResponse response = service.answer("What is the office WiFi password?", null);
 
@@ -51,7 +52,7 @@ class RetrievalAnswerServiceTest {
                         "Onboarding takes two business days."
                 )
         );
-        var service = new RetrievalAnswerService(retriever, new ConversationMemory(), new DeterministicAnswerComposer());
+        var service = new RetrievalAnswerService(retriever, memory(), new DeterministicAnswerComposer());
 
         AnswerResponse response = service.answer("How many vacation days do employees get?", null);
 
@@ -67,10 +68,14 @@ class RetrievalAnswerServiceTest {
                 1.0,
                 "Critical incidents are escalated within 15 minutes."
         ));
-        var service = new RetrievalAnswerService(retriever, new ConversationMemory(), new DeterministicAnswerComposer());
+        var service = new RetrievalAnswerService(retriever, memory(), new DeterministicAnswerComposer());
 
         AnswerResponse response = service.answer("When do we escalate?", "demo-session");
 
         assertThat(response.sessionId()).isEqualTo("demo-session");
+    }
+
+    private ConversationMemoryService memory() {
+        return new ConversationMemoryService(MessageWindowChatMemory.builder().maxMessages(12).build());
     }
 }

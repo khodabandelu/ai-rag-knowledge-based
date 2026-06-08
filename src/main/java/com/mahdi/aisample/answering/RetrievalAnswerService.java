@@ -13,10 +13,10 @@ public class RetrievalAnswerService implements AnswerService {
     private static final int SOURCE_LIMIT = 3;
 
     private final Retriever retriever;
-    private final ConversationMemory memory;
+    private final ConversationMemoryService memory;
     private final DeterministicAnswerComposer answerComposer;
 
-    public RetrievalAnswerService(Retriever retriever, ConversationMemory memory, DeterministicAnswerComposer answerComposer) {
+    public RetrievalAnswerService(Retriever retriever, ConversationMemoryService memory, DeterministicAnswerComposer answerComposer) {
         this.retriever = retriever;
         this.memory = memory;
         this.answerComposer = answerComposer;
@@ -25,7 +25,7 @@ public class RetrievalAnswerService implements AnswerService {
     @Override
     public AnswerResponse answer(String question, String requestedSessionId) {
         String sessionId = memory.resolveSessionId(requestedSessionId);
-        List<ConversationMemory.Turn> recentTurns = memory.recentTurns(sessionId);
+        List<ConversationMemoryService.Turn> recentTurns = memory.recentTurns(sessionId);
         List<RetrievalResult> results = retriever.retrieve(retrievalQuery(question, recentTurns), SOURCE_LIMIT);
         if (results.isEmpty()) {
             AnswerResponse fallback = answerComposer.notFound(question, sessionId);
@@ -46,11 +46,11 @@ public class RetrievalAnswerService implements AnswerService {
         return response;
     }
 
-    private String retrievalQuery(String question, List<ConversationMemory.Turn> recentTurns) {
+    private String retrievalQuery(String question, List<ConversationMemoryService.Turn> recentTurns) {
         if (recentTurns.isEmpty()) {
             return question;
         }
-        ConversationMemory.Turn lastTurn = recentTurns.getLast();
+        ConversationMemoryService.Turn lastTurn = recentTurns.getLast();
         return question + "\nPrevious question: " + lastTurn.question() + "\nPrevious answer: " + lastTurn.answer();
     }
 }

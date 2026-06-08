@@ -16,7 +16,7 @@ The default profile is `local`, which uses deterministic retrieval and answer co
 - `src/main/java/com/mahdi/aisample/api`: HTTP API layer.
 - `src/main/java/com/mahdi/aisample/docs`: document model, Tika extraction, Flux ingestion, title resolution, and chunking.
 - `src/main/java/com/mahdi/aisample/retrieval`: retrieval abstraction, keyword retriever, vector retriever, and vector indexer.
-- `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, OpenAI answer service, and conversation memory.
+- `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, OpenAI answer service, and Spring AI chat memory adapter.
 - `src/main/resources/prompts`: OpenAI prompt templates for answering and title resolution.
 - `src/test/java/com/mahdi/aisample`: unit and API tests.
 
@@ -40,6 +40,7 @@ export OPENAI_API_KEY='your-api-key'
 - Keep HTTP controllers thin.
 - Do not put retrieval logic in controllers.
 - Keep the local deterministic path usable even when adding LLM features.
+- Use Spring AI `ChatMemory` abstractions for chat history; do not reintroduce custom map-based memory.
 - Do not let OpenAI answer when retrieval is empty or weak; use `DeterministicAnswerComposer.notFound`.
 - If OpenAI fails or returns blank output, fall back to `DeterministicAnswerComposer.composeExtractiveAnswer`.
 - Do not reintroduce Java text-block prompts or large inline prompt strings; use `src/main/resources/prompts` templates.

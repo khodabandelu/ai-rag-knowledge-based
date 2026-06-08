@@ -2,7 +2,7 @@
 
 A small Spring Boot API that answers questions from a local company knowledge base in `docs/`.
 
-The default runtime is deterministic and does not require an API key. The `openai` profile uses real vector retrieval with Spring AI PGvector, OpenAI embeddings, Docker Compose-managed Postgres/pgvector, conversation memory, and OpenAI chat generation. The LLM is only used after retrieval passes a relevance gate. If retrieval is empty/weak, or if the model call fails or returns blank output, the API returns a deterministic fallback instead of an invented answer.
+The default runtime is deterministic and does not require an API key. The `openai` profile uses real vector retrieval with Spring AI PGvector, OpenAI embeddings, Docker Compose-managed Postgres/pgvector, Spring AI chat memory, and OpenAI chat generation. The LLM is only used after retrieval passes a relevance gate. If retrieval is empty/weak, or if the model call fails or returns blank output, the API returns a deterministic fallback instead of an invented answer.
 
 ## MVP
 
@@ -95,7 +95,7 @@ Example response:
 - `api`: REST controllers and exception handling only
 - `docs`: Flux-based ingestion pipeline, Tika text extraction, title resolution, and chunking
 - `retrieval`: retrieval interface, local keyword scorer, PGvector retriever, and startup vector indexer
-- `answering`: answer contract, deterministic answer service, Spring AI/OpenAI answer service, and in-memory conversation memory
+- `answering`: answer contract, deterministic answer service, Spring AI/OpenAI answer service, and Spring AI `ChatMemory` adapter
 - `prompts`: external prompt templates loaded from `src/main/resources/prompts`
 
 This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API. Document ingestion uses a functional Reactor `Flux` pipeline: scan source files, extract text, resolve title, and chunk content. In the `openai` profile, `VectorIndexService` embeds those chunks and stores them in PGvector before retrieval.
@@ -114,6 +114,7 @@ Manual corrections made during the session:
 - Externalized OpenAI prompt templates into `src/main/resources/prompts` and render them via `PromptTemplateRenderer`.
 - Added Spring AI PGvector as the real vector store, backed by Docker Compose.
 - Added deterministic fallback behavior for empty/weak retrieval and model-call failures.
+- Replaced custom conversation memory storage with Spring AI `MessageWindowChatMemory`.
 - Kept answer generation source-grounded instead of free-form to avoid hallucinated company policy.
 - Disabled non-chat Spring AI model auto-configurations so local tests do not require OpenAI credentials.
 

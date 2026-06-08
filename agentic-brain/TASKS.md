@@ -7,7 +7,7 @@
 - Implemented Apache Tika text extraction, document chunking, and keyword retrieval with stop-word filtering.
 - Implemented source-grounded deterministic answer composition.
 - Added optional Spring AI/OpenAI answer generation behind the `AnswerService` interface.
-- Added lightweight in-memory conversation memory with optional `sessionId` support.
+- Added Spring AI `ChatMemory` with optional `sessionId` support.
 - Added profile-based runtime modes: default `local` and optional `openai`.
 - Added OpenAI-assisted document title resolution in the `openai` profile.
 - Added real vector retrieval using Spring AI PGvector and Docker Compose.
