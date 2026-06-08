@@ -36,4 +36,4 @@ Expected: Answer mentions idempotency keys for payment creation and refund creat
 
 Question: `What is the office WiFi password?`
 
-Expected: Answer says the information was not found and returns no sources or very low confidence.
+Expected: Deterministic fallback says the information was not found, returns no sources, and confidence is 0.0.

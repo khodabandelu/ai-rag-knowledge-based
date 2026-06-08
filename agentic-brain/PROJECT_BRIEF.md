@@ -18,6 +18,7 @@ The application has two answer modes:
 - Extract text with Apache Tika, chunk documents, and retrieve relevant chunks for a user question.
 - Compose a source-grounded answer with confidence and excerpts.
 - Use Spring AI/OpenAI to write the final answer from PGvector-retrieved context in `openai` mode.
+- Return a deterministic no-answer fallback when retrieval is empty/weak or model generation fails.
 - Maintain lightweight in-memory session history for follow-up context.
 - Expose an HTTP API:
   - `GET /health`

@@ -11,6 +11,7 @@
 - Added profile-based runtime modes: default `local` and optional `openai`.
 - Added OpenAI-assisted document title resolution in the `openai` profile.
 - Added real vector retrieval using Spring AI PGvector and Docker Compose.
+- Added deterministic fallback policy for empty/weak retrieval and model failures.
 - Externalized answer and title prompt templates under `src/main/resources/prompts`.
 - Added REST endpoints for health, document listing, and asking questions.
 - Added request validation and API error handling.
