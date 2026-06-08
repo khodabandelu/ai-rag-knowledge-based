@@ -1,6 +1,7 @@
 package com.mahdi.aisample.retrieval;
 
 import com.mahdi.aisample.docs.KnowledgeBase;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 @Component
+@Profile("!openai")
 public class KeywordRetriever implements Retriever {
     private static final Pattern TOKEN_SPLITTER = Pattern.compile("[^a-z0-9_]+", Pattern.CASE_INSENSITIVE);
     private static final Set<String> STOP_WORDS = Set.of(

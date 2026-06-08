@@ -9,7 +9,7 @@ The fictional company is NovaPay, a B2B payments provider. The knowledge base co
 The application has two answer modes:
 
 - `local`: deterministic keyword retrieval and source-grounded answer composition. This is the default and requires no API key.
-- `openai`: Spring AI/OpenAI answer generation using retrieved source excerpts plus recent conversation memory as prompt context. This requires `OPENAI_API_KEY` and is enabled with the `openai` profile.
+- `openai`: Spring AI/OpenAI answer generation using PGvector similarity search, retrieved source chunks, and recent conversation memory as prompt context. This requires `OPENAI_API_KEY`, Docker Desktop, and the `openai` profile.
 
 ## MVP Scope
 
@@ -17,7 +17,7 @@ The application has two answer modes:
 - Load documents at application startup through a Reactor `Flux` ingestion pipeline.
 - Extract text with Apache Tika, chunk documents, and retrieve relevant chunks for a user question.
 - Compose a source-grounded answer with confidence and excerpts.
-- Optionally use Spring AI/OpenAI to write the final answer from retrieved context.
+- Use Spring AI/OpenAI to write the final answer from PGvector-retrieved context in `openai` mode.
 - Maintain lightweight in-memory session history for follow-up context.
 - Expose an HTTP API:
   - `GET /health`
@@ -27,7 +27,7 @@ The application has two answer modes:
 
 ## Non-Goals
 
-- No external vector database.
+- No managed external vector database; local PGvector runs through Docker Compose.
 - No mandatory LLM API key for the default demo path.
 - No UI beyond HTTP/curl examples.
 

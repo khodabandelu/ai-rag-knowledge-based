@@ -10,6 +10,7 @@
 - Added lightweight in-memory conversation memory with optional `sessionId` support.
 - Added profile-based runtime modes: default `local` and optional `openai`.
 - Added OpenAI-assisted document title resolution in the `openai` profile.
+- Added real vector retrieval using Spring AI PGvector and Docker Compose.
 - Externalized answer and title prompt templates under `src/main/resources/prompts`.
 - Added REST endpoints for health, document listing, and asking questions.
 - Added request validation and API error handling.

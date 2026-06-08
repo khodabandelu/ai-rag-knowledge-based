@@ -2,15 +2,15 @@
 
 A small Spring Boot API that answers questions from a local company knowledge base in `docs/`.
 
-The default runtime is deterministic and does not require an API key. The project also includes an optional Spring AI/OpenAI answer service that can be enabled with the `openai` profile. Retrieval stays local in both modes, and the LLM is only used to write a concise source-grounded answer from retrieved excerpts. The `openai` profile uses a RAG-style flow: retrieve relevant docs, add recent conversation memory, then ask the model to answer only from retrieved context.
+The default runtime is deterministic and does not require an API key. The `openai` profile uses real vector retrieval with Spring AI PGvector, OpenAI embeddings, Docker Compose-managed Postgres/pgvector, conversation memory, and OpenAI chat generation. The LLM is only used to write a concise source-grounded answer from retrieved chunks.
 
 ## MVP
 
 - Load documents from `docs/` using Apache Tika, not extension-specific Markdown assumptions
-- Chunk extracted text and retrieve the most relevant chunks with keyword scoring
+- Chunk extracted text and retrieve relevant chunks with keyword scoring in local mode or PGvector similarity search in OpenAI mode
 - Return an answer, confidence, and source excerpts
 - Expose a small HTTP API
-- Support optional Spring AI/OpenAI answer generation
+- Support Spring AI/OpenAI answer generation with PGvector-backed retrieval
 - Include agent context, memory, tasks, and evaluation cases under `agentic-brain/`
 
 ## Run Locally Without OpenAI
@@ -21,22 +21,25 @@ The default runtime is deterministic and does not require an API key. The projec
 
 This uses the default `local` profile and the deterministic `RetrievalAnswerService`.
 
-## Run With Spring AI/OpenAI
+## Run With Spring AI/OpenAI and PGvector
 
-Do not commit API keys. Put the key in an environment variable:
+Do not commit API keys. Docker Desktop must be installed and running because Spring Boot Docker Compose starts the `pgvector/pgvector:pg16` service from `compose.yaml`. Put the key in an environment variable:
 
 ```bash
 export OPENAI_API_KEY='your-api-key'
 ./gradlew bootRun --args='--spring.profiles.active=openai'
 ```
 
-OpenAI settings live in `src/main/resources/application-openai.properties`:
+OpenAI and vector-store settings live in `src/main/resources/application-openai.properties`:
 
 ```properties
 spring.ai.model.chat=openai
 spring.ai.openai.api-key=${OPENAI_API_KEY}
 spring.ai.openai.chat.model=gpt-4o-mini
 spring.ai.openai.chat.temperature=0.2
+spring.ai.openai.embedding.model=text-embedding-3-small
+spring.ai.vectorstore.type=pgvector
+spring.ai.vectorstore.pgvector.initialize-schema=true
 ```
 
 ## Test
@@ -91,11 +94,11 @@ Example response:
 
 - `api`: REST controllers and exception handling only
 - `docs`: Flux-based ingestion pipeline, Tika text extraction, title resolution, and chunking
-- `retrieval`: retrieval interface and keyword scorer
+- `retrieval`: retrieval interface, local keyword scorer, PGvector retriever, and startup vector indexer
 - `answering`: answer contract, deterministic answer service, Spring AI/OpenAI answer service, and in-memory conversation memory
 - `prompts`: external prompt templates loaded from `src/main/resources/prompts`
 
-This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API. Document ingestion uses a functional Reactor `Flux` pipeline: scan source files, extract text, resolve title, chunk content, then index chunks for retrieval.
+This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API. Document ingestion uses a functional Reactor `Flux` pipeline: scan source files, extract text, resolve title, and chunk content. In the `openai` profile, `VectorIndexService` embeds those chunks and stores them in PGvector before retrieval.
 
 ## AI Coding Usage
 
@@ -109,6 +112,7 @@ Manual corrections made during the session:
 - Added Spring AI/OpenAI as an optional profile instead of hard-wiring it into the controller.
 - Replaced Markdown-only loading with a Tika-backed Flux ingestion pipeline.
 - Externalized OpenAI prompt templates into `src/main/resources/prompts` and render them via `PromptTemplateRenderer`.
+- Added Spring AI PGvector as the real vector store, backed by Docker Compose.
 - Kept answer generation source-grounded instead of free-form to avoid hallucinated company policy.
 - Disabled non-chat Spring AI model auto-configurations so local tests do not require OpenAI credentials.
 

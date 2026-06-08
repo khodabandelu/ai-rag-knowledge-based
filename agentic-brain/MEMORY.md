@@ -8,6 +8,7 @@
 - Added Spring AI/OpenAI as a profile-based `AnswerService`, not inside the controller.
 - Added lightweight in-memory session history so follow-up questions can carry context without introducing a database.
 - Replaced `.md`-only document loading with Apache Tika extraction and a functional Reactor `Flux` ingestion pipeline.
+- Added real vector retrieval using Spring AI PGvector, OpenAI embeddings, and Docker Compose-managed Postgres/pgvector.
 - Externalized prompt templates into resource files because prompt text should be testable, reusable, and reviewable outside Java code.
 - Kept Markdown docs in root-level `docs/` to satisfy the assignment and duplicated them under resources as a packaging fallback.
 
