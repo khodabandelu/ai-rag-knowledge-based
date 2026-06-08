@@ -16,14 +16,17 @@ public class OpenAiAnswerService implements AnswerService {
     private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.00");
 
     private final Retriever retriever;
+    private final ConversationMemory memory;
     private final ChatClient chatClient;
 
-    public OpenAiAnswerService(Retriever retriever, ChatClient.Builder chatClientBuilder) {
+    public OpenAiAnswerService(Retriever retriever, ConversationMemory memory, ChatClient.Builder chatClientBuilder) {
         this.retriever = retriever;
+        this.memory = memory;
         this.chatClient = chatClientBuilder
                 .defaultSystem("""
                         You are NovaPay's internal company knowledge bot.
                         Answer only from the provided company context.
+                        Use conversation memory only to understand follow-up references, not as a source of policy facts.
                         If the context does not contain the answer, say that the information is not in the knowledge base.
                         Keep answers concise and do not invent policy, product, or support details.
                         """)
@@ -31,41 +34,66 @@ public class OpenAiAnswerService implements AnswerService {
     }
 
     @Override
-    public AnswerResponse answer(String question) {
-        List<RetrievalResult> results = retriever.retrieve(question, SOURCE_LIMIT);
+    public AnswerResponse answer(String question, String requestedSessionId) {
+        String sessionId = memory.resolveSessionId(requestedSessionId);
+        List<ConversationMemory.Turn> recentTurns = memory.recentTurns(sessionId);
+        List<RetrievalResult> results = retriever.retrieve(retrievalQuery(question, recentTurns), SOURCE_LIMIT);
         if (results.isEmpty()) {
-            return new AnswerResponse(
-                    question,
-                    "I could not find this in the company knowledge base. Please ask about NovaPay policy, product, onboarding, payments, refunds, webhooks, or support escalation.",
-                    0.0,
-                    List.of()
-            );
+            String fallback = "I could not find this in the company knowledge base. Please ask about NovaPay policy, product, onboarding, payments, refunds, webhooks, or support escalation.";
+            memory.remember(sessionId, question, fallback);
+            return new AnswerResponse(question, fallback, 0.0, List.of(), sessionId);
         }
 
+        List<RetrievalResult> selectedResults = selectRelevantResults(results);
         String prompt = """
                 Question:
                 %s
 
-                Company context:
+                Recent conversation:
                 %s
 
-                Write the best answer using only this context.
-                """.formatted(question, context(results));
+                Retrieved company context:
+                %s
+
+                Write the best answer using only the retrieved company context. Cite no source names in the answer body because sources are returned separately by the API.
+                """.formatted(question, conversationContext(sessionId), retrievedContext(selectedResults));
 
         String answer = chatClient.prompt()
                 .user(prompt)
                 .call()
                 .content();
 
+        memory.remember(sessionId, question, answer);
         return new AnswerResponse(
                 question,
                 answer,
-                confidence(results.getFirst().score()),
-                toSources(results)
+                confidence(selectedResults.getFirst().score()),
+                toSources(selectedResults),
+                sessionId
         );
     }
 
-    private String context(List<RetrievalResult> results) {
+    private List<RetrievalResult> selectRelevantResults(List<RetrievalResult> results) {
+        double minimumScore = results.getFirst().score() * 0.6;
+        return results.stream()
+                .filter(result -> result.score() >= minimumScore)
+                .toList();
+    }
+
+    private String conversationContext(String sessionId) {
+        List<ConversationMemory.Turn> turns = memory.recentTurns(sessionId);
+        if (turns.isEmpty()) {
+            return "No prior turns.";
+        }
+        StringBuilder context = new StringBuilder();
+        for (ConversationMemory.Turn turn : turns) {
+            context.append("User: ").append(turn.question()).append("\n")
+                    .append("Assistant: ").append(turn.answer()).append("\n");
+        }
+        return context.toString();
+    }
+
+    private String retrievedContext(List<RetrievalResult> results) {
         StringBuilder context = new StringBuilder();
         for (RetrievalResult result : results) {
             context.append("Source: ")
@@ -88,6 +116,14 @@ public class OpenAiAnswerService implements AnswerService {
                         result.excerpt()
                 ))
                 .toList();
+    }
+
+    private String retrievalQuery(String question, List<ConversationMemory.Turn> recentTurns) {
+        if (recentTurns.isEmpty()) {
+            return question;
+        }
+        ConversationMemory.Turn lastTurn = recentTurns.getLast();
+        return question + "\nPrevious question: " + lastTurn.question() + "\nPrevious answer: " + lastTurn.answer();
     }
 
     private double confidence(double topScore) {

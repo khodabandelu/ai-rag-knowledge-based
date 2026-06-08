@@ -7,6 +7,7 @@
 - Implemented keyword retrieval with stop-word filtering.
 - Implemented source-grounded deterministic answer composition.
 - Added optional Spring AI/OpenAI answer generation behind the `AnswerService` interface.
+- Added lightweight in-memory conversation memory with optional `sessionId` support.
 - Added profile-based runtime modes: default `local` and optional `openai`.
 - Added REST endpoints for health, document listing, and asking questions.
 - Added request validation and API error handling.

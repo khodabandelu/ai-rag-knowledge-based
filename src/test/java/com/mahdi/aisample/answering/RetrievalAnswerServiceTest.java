@@ -17,9 +17,9 @@ class RetrievalAnswerServiceTest {
                 1.5,
                 "NovaPay supports USD and EUR."
         ));
-        var service = new RetrievalAnswerService(retriever);
+        var service = new RetrievalAnswerService(retriever, new ConversationMemory());
 
-        AnswerResponse response = service.answer("Which currencies are supported?");
+        AnswerResponse response = service.answer("Which currencies are supported?", null);
 
         assertThat(response.answer()).contains("NovaPay supports USD and EUR");
         assertThat(response.confidence()).isGreaterThan(0);
@@ -28,9 +28,9 @@ class RetrievalAnswerServiceTest {
 
     @Test
     void returnsFallbackWhenRetrieverFindsNothing() {
-        var service = new RetrievalAnswerService((question, limit) -> List.of());
+        var service = new RetrievalAnswerService((question, limit) -> List.of(), new ConversationMemory());
 
-        AnswerResponse response = service.answer("What is the office WiFi password?");
+        AnswerResponse response = service.answer("What is the office WiFi password?", null);
 
         assertThat(response.confidence()).isZero();
         assertThat(response.sources()).isEmpty();
@@ -51,12 +51,26 @@ class RetrievalAnswerServiceTest {
                         "Onboarding takes two business days."
                 )
         );
-        var service = new RetrievalAnswerService(retriever);
+        var service = new RetrievalAnswerService(retriever, new ConversationMemory());
 
-        AnswerResponse response = service.answer("How many vacation days do employees get?");
+        AnswerResponse response = service.answer("How many vacation days do employees get?", null);
 
         assertThat(response.answer()).contains("20 paid vacation days");
         assertThat(response.answer()).doesNotContain("Onboarding");
         assertThat(response.sources()).extracting(AnswerResponse.Source::id).containsExactly("leave.md");
+    }
+
+    @Test
+    void preservesProvidedSessionId() {
+        Retriever retriever = (question, limit) -> List.of(new RetrievalResult(
+                new KnowledgeDocument("support.md", "Support", "Critical incidents are escalated within 15 minutes."),
+                1.0,
+                "Critical incidents are escalated within 15 minutes."
+        ));
+        var service = new RetrievalAnswerService(retriever, new ConversationMemory());
+
+        AnswerResponse response = service.answer("When do we escalate?", "demo-session");
+
+        assertThat(response.sessionId()).isEqualTo("demo-session");
     }
 }

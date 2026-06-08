@@ -2,7 +2,7 @@
 
 A small Spring Boot API that answers questions from a local company knowledge base in `docs/`.
 
-The default runtime is deterministic and does not require an API key. The project also includes an optional Spring AI/OpenAI answer service that can be enabled with the `openai` profile. Retrieval stays local in both modes, and the LLM is only used to write a concise source-grounded answer from retrieved excerpts.
+The default runtime is deterministic and does not require an API key. The project also includes an optional Spring AI/OpenAI answer service that can be enabled with the `openai` profile. Retrieval stays local in both modes, and the LLM is only used to write a concise source-grounded answer from retrieved excerpts. The `openai` profile uses a RAG-style flow: retrieve relevant docs, add recent conversation memory, then ask the model to answer only from retrieved context.
 
 ## MVP
 
@@ -66,7 +66,7 @@ curl http://localhost:8080/docs
 ```bash
 curl -s http://localhost:8080/ask \
   -H 'Content-Type: application/json' \
-  -d '{"question":"How fast should critical incidents be escalated?"}'
+  -d '{"question":"How fast should critical incidents be escalated?","sessionId":"demo-session"}'
 ```
 
 Example response:
@@ -92,7 +92,7 @@ Example response:
 - `api`: REST controllers and exception handling only
 - `docs`: knowledge document model and document loading
 - `retrieval`: retrieval interface and keyword scorer
-- `answering`: answer contract, deterministic answer service, and Spring AI/OpenAI answer service
+- `answering`: answer contract, deterministic answer service, Spring AI/OpenAI answer service, and in-memory conversation memory
 
 This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API.
 

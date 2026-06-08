@@ -9,7 +9,7 @@ The fictional company is NovaPay, a B2B payments provider. The knowledge base co
 The application has two answer modes:
 
 - `local`: deterministic keyword retrieval and source-grounded answer composition. This is the default and requires no API key.
-- `openai`: Spring AI/OpenAI answer generation using retrieved source excerpts as context. This requires `OPENAI_API_KEY` and is enabled with the `openai` profile.
+- `openai`: Spring AI/OpenAI answer generation using retrieved source excerpts plus recent conversation memory as prompt context. This requires `OPENAI_API_KEY` and is enabled with the `openai` profile.
 
 ## MVP Scope
 
@@ -18,6 +18,7 @@ The application has two answer modes:
 - Retrieve relevant documents for a user question.
 - Compose a source-grounded answer with confidence and excerpts.
 - Optionally use Spring AI/OpenAI to write the final answer from retrieved context.
+- Maintain lightweight in-memory session history for follow-up context.
 - Expose an HTTP API:
   - `GET /health`
   - `GET /docs`

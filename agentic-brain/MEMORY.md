@@ -6,6 +6,7 @@
 - Made retrieval deterministic by default to keep the project runnable without vendor credentials.
 - Separated `Retriever` and `AnswerService` so an LLM-backed RAG implementation can be introduced behind the same contracts.
 - Added Spring AI/OpenAI as a profile-based `AnswerService`, not inside the controller.
+- Added lightweight in-memory session history so follow-up questions can carry context without introducing a database.
 - Kept Markdown docs in root-level `docs/` to satisfy the assignment and duplicated them under resources as a packaging fallback.
 
 ## Corrections and Course Changes

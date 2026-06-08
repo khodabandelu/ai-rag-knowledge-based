@@ -4,7 +4,7 @@
 
 This repository is a Spring Boot 4 / Java 21 API for a company knowledge bot. It answers from local Markdown documents under `docs/`.
 
-The default profile is `local`, which uses deterministic retrieval and answer composition. The optional `openai` profile uses Spring AI `ChatClient` to write an answer from retrieved source excerpts.
+The default profile is `local`, which uses deterministic retrieval and answer composition. The optional `openai` profile uses Spring AI `ChatClient` to write an answer from retrieved source excerpts plus recent conversation turns.
 
 ## Important Paths
 
@@ -15,7 +15,7 @@ The default profile is `local`, which uses deterministic retrieval and answer co
 - `src/main/java/com/mahdi/aisample/api`: HTTP API layer.
 - `src/main/java/com/mahdi/aisample/docs`: document model and loading.
 - `src/main/java/com/mahdi/aisample/retrieval`: retrieval abstraction and keyword implementation.
-- `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, and OpenAI answer service.
+- `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, OpenAI answer service, and conversation memory.
 - `src/test/java/com/mahdi/aisample`: unit and API tests.
 
 ## Run Commands

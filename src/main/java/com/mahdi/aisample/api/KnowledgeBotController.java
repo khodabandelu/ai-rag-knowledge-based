@@ -39,6 +39,6 @@ public class KnowledgeBotController {
 
     @PostMapping("/ask")
     public AnswerResponse ask(@Valid @RequestBody AnswerRequest request) {
-        return answerService.answer(request.question());
+        return answerService.answer(request.question(), request.sessionId());
     }
 }
