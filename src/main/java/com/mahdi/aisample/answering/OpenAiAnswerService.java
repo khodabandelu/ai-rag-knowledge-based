@@ -14,6 +14,12 @@ import java.util.List;
 public class OpenAiAnswerService implements AnswerService {
     private static final int SOURCE_LIMIT = 3;
     private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.00");
+    private static final String SYSTEM_PROMPT = String.join(" ",
+            "You are NovaPay's internal company knowledge bot.",
+            "Answer only from the provided company context.",
+            "Use conversation memory only to understand follow-up references, not as a source of policy facts.",
+            "If the context does not contain the answer, say that the information is not in the knowledge base.",
+            "Keep answers concise and do not invent policy, product, or support details.");
 
     private final Retriever retriever;
     private final ConversationMemory memory;
@@ -22,15 +28,7 @@ public class OpenAiAnswerService implements AnswerService {
     public OpenAiAnswerService(Retriever retriever, ConversationMemory memory, ChatClient.Builder chatClientBuilder) {
         this.retriever = retriever;
         this.memory = memory;
-        this.chatClient = chatClientBuilder
-                .defaultSystem("""
-                        You are NovaPay's internal company knowledge bot.
-                        Answer only from the provided company context.
-                        Use conversation memory only to understand follow-up references, not as a source of policy facts.
-                        If the context does not contain the answer, say that the information is not in the knowledge base.
-                        Keep answers concise and do not invent policy, product, or support details.
-                        """)
-                .build();
+        this.chatClient = chatClientBuilder.defaultSystem(SYSTEM_PROMPT).build();
     }
 
     @Override
@@ -45,21 +43,8 @@ public class OpenAiAnswerService implements AnswerService {
         }
 
         List<RetrievalResult> selectedResults = selectRelevantResults(results);
-        String prompt = """
-                Question:
-                %s
-
-                Recent conversation:
-                %s
-
-                Retrieved company context:
-                %s
-
-                Write the best answer using only the retrieved company context. Cite no source names in the answer body because sources are returned separately by the API.
-                """.formatted(question, conversationContext(sessionId), retrievedContext(selectedResults));
-
         String answer = chatClient.prompt()
-                .user(prompt)
+                .user(userPrompt(question, sessionId, selectedResults))
                 .call()
                 .content();
 
@@ -71,6 +56,21 @@ public class OpenAiAnswerService implements AnswerService {
                 toSources(selectedResults),
                 sessionId
         );
+    }
+
+    private String userPrompt(String question, String sessionId, List<RetrievalResult> selectedResults) {
+        return String.join("\n",
+                "Question:",
+                question,
+                "",
+                "Recent conversation:",
+                conversationContext(sessionId),
+                "",
+                "Retrieved company context:",
+                retrievedContext(selectedResults),
+                "",
+                "Write the best answer using only the retrieved company context.",
+                "Do not cite source names in the answer body because sources are returned separately by the API.");
     }
 
     private List<RetrievalResult> selectRelevantResults(List<RetrievalResult> results) {
@@ -97,7 +97,7 @@ public class OpenAiAnswerService implements AnswerService {
         StringBuilder context = new StringBuilder();
         for (RetrievalResult result : results) {
             context.append("Source: ")
-                    .append(result.document().id())
+                    .append(result.document().sourceId())
                     .append(" - ")
                     .append(result.document().title())
                     .append("\n")
@@ -110,7 +110,7 @@ public class OpenAiAnswerService implements AnswerService {
     private List<AnswerResponse.Source> toSources(List<RetrievalResult> results) {
         return results.stream()
                 .map(result -> new AnswerResponse.Source(
-                        result.document().id(),
+                        result.document().sourceId(),
                         result.document().title(),
                         round(result.score()),
                         result.excerpt()

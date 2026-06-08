@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Comparator;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @RestController
 public class KnowledgeBotController {
@@ -29,11 +32,22 @@ public class KnowledgeBotController {
 
     @GetMapping("/docs")
     public Map<String, Object> docs() {
+        var sourceDocuments = knowledgeBase.documents().stream()
+                .collect(Collectors.toMap(
+                        document -> document.sourceId(),
+                        Function.identity(),
+                        (left, right) -> left
+                ))
+                .values()
+                .stream()
+                .sorted(Comparator.comparing(document -> document.sourceId()))
+                .map(document -> Map.of("id", document.sourceId(), "title", document.title()))
+                .toList();
+
         return Map.of(
-                "count", knowledgeBase.documents().size(),
-                "documents", knowledgeBase.documents().stream()
-                        .map(document -> Map.of("id", document.id(), "title", document.title()))
-                        .toList()
+                "count", sourceDocuments.size(),
+                "documents", sourceDocuments,
+                "chunks", knowledgeBase.documents().size()
         );
     }
 

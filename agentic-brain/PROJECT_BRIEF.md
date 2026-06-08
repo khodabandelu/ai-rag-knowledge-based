@@ -2,7 +2,7 @@
 
 ## What I Built
 
-Mini Company Knowledge Bot is a small Spring Boot API that answers questions using local Markdown files in `docs/`.
+Mini Company Knowledge Bot is a small Spring Boot API that answers questions using local documents in `docs/`.
 
 The fictional company is NovaPay, a B2B payments provider. The knowledge base covers FAQ, leave policy, product overview, and support handling.
 
@@ -13,9 +13,9 @@ The application has two answer modes:
 
 ## MVP Scope
 
-- Store company knowledge in at least three short text/Markdown files.
-- Load documents at application startup.
-- Retrieve relevant documents for a user question.
+- Store company knowledge in at least three short files with mixed document extensions.
+- Load documents at application startup through a Reactor `Flux` ingestion pipeline.
+- Extract text with Apache Tika, chunk documents, and retrieve relevant chunks for a user question.
 - Compose a source-grounded answer with confidence and excerpts.
 - Optionally use Spring AI/OpenAI to write the final answer from retrieved context.
 - Maintain lightweight in-memory session history for follow-up context.

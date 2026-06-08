@@ -38,7 +38,7 @@ public class RetrievalAnswerService implements AnswerService {
         double confidence = confidence(selectedResults.getFirst().score());
         List<AnswerResponse.Source> sources = selectedResults.stream()
                 .map(result -> new AnswerResponse.Source(
-                        result.document().id(),
+                        result.document().sourceId(),
                         result.document().title(),
                         round(result.score()),
                         result.excerpt()

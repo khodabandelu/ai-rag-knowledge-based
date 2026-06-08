@@ -2,7 +2,7 @@
 
 ## Project Summary
 
-This repository is a Spring Boot 4 / Java 21 API for a company knowledge bot. It answers from local Markdown documents under `docs/`.
+This repository is a Spring Boot 4 / Java 21 API for a company knowledge bot. It answers from local documents under `docs/`; extraction is handled by Apache Tika and ingestion is a Reactor `Flux` pipeline.
 
 The default profile is `local`, which uses deterministic retrieval and answer composition. The optional `openai` profile uses Spring AI `ChatClient` to write an answer from retrieved source excerpts plus recent conversation turns.
 
@@ -13,7 +13,7 @@ The default profile is `local`, which uses deterministic retrieval and answer co
 - `src/main/resources/application.properties`: default local configuration.
 - `src/main/resources/application-openai.properties`: Spring AI/OpenAI configuration.
 - `src/main/java/com/mahdi/aisample/api`: HTTP API layer.
-- `src/main/java/com/mahdi/aisample/docs`: document model and loading.
+- `src/main/java/com/mahdi/aisample/docs`: document model, Tika extraction, Flux ingestion, title resolution, and chunking.
 - `src/main/java/com/mahdi/aisample/retrieval`: retrieval abstraction and keyword implementation.
 - `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, OpenAI answer service, and conversation memory.
 - `src/test/java/com/mahdi/aisample`: unit and API tests.
@@ -37,6 +37,7 @@ export OPENAI_API_KEY='your-api-key'
 - Keep HTTP controllers thin.
 - Do not put retrieval logic in controllers.
 - Keep the local deterministic path usable even when adding LLM features.
+- Do not reintroduce Java text-block prompts; use prompt builders/constants or external prompt resources.
 - Do not commit API keys or secrets.
 - Add tests for each behavior change.
 - If adding new docs, update `agentic-brain/EVALS.md` with at least one question.

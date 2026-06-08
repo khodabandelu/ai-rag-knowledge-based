@@ -6,8 +6,8 @@ The default runtime is deterministic and does not require an API key. The projec
 
 ## MVP
 
-- Load Markdown documents from `docs/`
-- Retrieve the most relevant documents with keyword scoring
+- Load documents from `docs/` using Apache Tika, not extension-specific Markdown assumptions
+- Chunk extracted text and retrieve the most relevant chunks with keyword scoring
 - Return an answer, confidence, and source excerpts
 - Expose a small HTTP API
 - Support optional Spring AI/OpenAI answer generation
@@ -90,11 +90,11 @@ Example response:
 ## Architecture
 
 - `api`: REST controllers and exception handling only
-- `docs`: knowledge document model and document loading
+- `docs`: Flux-based ingestion pipeline, Tika text extraction, title resolution, and chunking
 - `retrieval`: retrieval interface and keyword scorer
 - `answering`: answer contract, deterministic answer service, Spring AI/OpenAI answer service, and in-memory conversation memory
 
-This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API.
+This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API. Document ingestion uses a functional Reactor `Flux` pipeline: scan source files, extract text, resolve title, chunk content, then index chunks for retrieval.
 
 ## AI Coding Usage
 
@@ -106,6 +106,8 @@ Manual corrections made during the session:
 - Added root-level `docs/` because the test explicitly requires it.
 - Kept local deterministic retrieval as the default path so the project runs without credentials.
 - Added Spring AI/OpenAI as an optional profile instead of hard-wiring it into the controller.
+- Replaced Markdown-only loading with a Tika-backed Flux ingestion pipeline.
+- Removed Java text-block prompts and moved prompts into composed string builders/constants.
 - Kept answer generation source-grounded instead of free-form to avoid hallucinated company policy.
 - Disabled non-chat Spring AI model auto-configurations so local tests do not require OpenAI credentials.
 

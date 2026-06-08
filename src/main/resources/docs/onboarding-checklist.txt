@@ -1,0 +1,7 @@
+NovaPay Onboarding Checklist
+
+Merchants must provide legal business name, registration number, bank account details, and authorized representative identity documents.
+
+Risk review must be completed before live payment processing is enabled.
+
+If required documents are missing, onboarding remains in pending_review status until the merchant uploads the missing files.

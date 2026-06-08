@@ -1,22 +1,29 @@
 package com.mahdi.aisample.docs;
 
+import com.mahdi.aisample.docs.title.DocumentTitleResolver;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.BaseStream;
+import java.util.stream.Stream;
 
 @Component
 public class ClasspathKnowledgeBase implements KnowledgeBase {
     private final List<KnowledgeDocument> documents;
 
-    public ClasspathKnowledgeBase() {
-        this.documents = loadDocuments();
+    public ClasspathKnowledgeBase(
+            TikaDocumentTextExtractor textExtractor,
+            DocumentTitleResolver titleResolver,
+            DocumentChunker chunker
+    ) {
+        this.documents = loadDocuments(textExtractor, titleResolver, chunker);
     }
 
     @Override
@@ -24,60 +31,66 @@ public class ClasspathKnowledgeBase implements KnowledgeBase {
         return documents;
     }
 
-    private List<KnowledgeDocument> loadDocuments() {
+    private List<KnowledgeDocument> loadDocuments(
+            TikaDocumentTextExtractor textExtractor,
+            DocumentTitleResolver titleResolver,
+            DocumentChunker chunker
+    ) {
         Path docsDirectory = Path.of("docs");
-        if (Files.isDirectory(docsDirectory)) {
-            try (var files = Files.list(docsDirectory)) {
-                List<KnowledgeDocument> fileSystemDocuments = files
-                        .filter(path -> path.getFileName().toString().endsWith(".md"))
-                        .sorted()
-                        .map(this::toDocument)
-                        .toList();
-                if (!fileSystemDocuments.isEmpty()) {
-                    return fileSystemDocuments;
-                }
-            } catch (IOException exception) {
-                throw new IllegalStateException("Unable to load knowledge documents from docs/", exception);
-            }
-        }
+        Flux<RawDocument> rawDocuments = Files.isDirectory(docsDirectory)
+                ? fileSystemDocuments(docsDirectory, textExtractor)
+                : classpathDocuments(textExtractor);
 
+        return rawDocuments
+                .sort(Comparator.comparing(RawDocument::sourceId))
+                .flatMap(rawDocument -> chunk(rawDocument, titleResolver, chunker))
+                .collectList()
+                .blockOptional()
+                .orElse(List.of());
+    }
+
+    private Flux<RawDocument> fileSystemDocuments(Path docsDirectory, TikaDocumentTextExtractor textExtractor) {
+        return Flux.using(
+                        () -> Files.walk(docsDirectory),
+                        Flux::fromStream,
+                        BaseStream::close
+                )
+                .filter(Files::isRegularFile)
+                .filter(path -> !path.getFileName().toString().startsWith("."))
+                .map(path -> new RawDocument(sourceId(docsDirectory, path), path, textExtractor.extract(path)))
+                .filter(rawDocument -> !rawDocument.content().isBlank());
+    }
+
+    private Flux<RawDocument> classpathDocuments(TikaDocumentTextExtractor textExtractor) {
         try {
-            var resolver = new PathMatchingResourcePatternResolver();
-            Resource[] resources = resolver.getResources("classpath:/docs/*.md");
-            return java.util.Arrays.stream(resources)
-                    .sorted(Comparator.comparing(Resource::getFilename, Comparator.nullsLast(String::compareTo)))
-                    .map(this::toDocument)
-                    .toList();
+            Resource[] resources = new PathMatchingResourcePatternResolver().getResources("classpath:/docs/*");
+            return Flux.fromArray(resources)
+                    .filter(Resource::isReadable)
+                    .map(resource -> new RawDocument(resource.getFilename(), Path.of(resource.getFilename()), textExtractor.extract(resource)))
+                    .filter(rawDocument -> !rawDocument.content().isBlank());
         } catch (IOException exception) {
-            throw new IllegalStateException("Unable to load knowledge documents", exception);
+            throw new IllegalStateException("Unable to load classpath knowledge documents", exception);
         }
     }
 
-    private KnowledgeDocument toDocument(Path path) {
-        try {
-            String filename = path.getFileName().toString();
-            String content = Files.readString(path, StandardCharsets.UTF_8);
-            return new KnowledgeDocument(filename, extractTitle(filename, content), content);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Unable to read knowledge document " + path, exception);
-        }
+    private Flux<KnowledgeDocument> chunk(
+            RawDocument rawDocument,
+            DocumentTitleResolver titleResolver,
+            DocumentChunker chunker
+    ) {
+        String title = titleResolver.resolveTitle(rawDocument.path(), rawDocument.content());
+        return Flux.fromIterable(chunker.chunk(rawDocument.content()))
+                .index()
+                .map(indexedChunk -> new KnowledgeDocument(
+                        rawDocument.sourceId() + "#chunk-" + indexedChunk.getT1(),
+                        rawDocument.sourceId(),
+                        title,
+                        indexedChunk.getT2(),
+                        indexedChunk.getT1().intValue()
+                ));
     }
 
-    private KnowledgeDocument toDocument(Resource resource) {
-        try {
-            String filename = resource.getFilename();
-            String content = resource.getContentAsString(StandardCharsets.UTF_8);
-            return new KnowledgeDocument(filename, extractTitle(filename, content), content);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Unable to read knowledge document " + resource.getFilename(), exception);
-        }
-    }
-
-    private String extractTitle(String fallback, String content) {
-        return content.lines()
-                .filter(line -> line.startsWith("# "))
-                .map(line -> line.substring(2).trim())
-                .findFirst()
-                .orElse(fallback);
+    private String sourceId(Path root, Path path) {
+        return root.relativize(path).toString().replace(path.getFileSystem().getSeparator(), "/");
     }
 }
