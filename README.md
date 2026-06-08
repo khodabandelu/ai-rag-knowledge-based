@@ -93,6 +93,7 @@ Example response:
 - `docs`: Flux-based ingestion pipeline, Tika text extraction, title resolution, and chunking
 - `retrieval`: retrieval interface and keyword scorer
 - `answering`: answer contract, deterministic answer service, Spring AI/OpenAI answer service, and in-memory conversation memory
+- `prompts`: external prompt templates loaded from `src/main/resources/prompts`
 
 This keeps retrieval and answering independent from Spring WebFlux execution details. The controller depends only on `AnswerService`, so switching between local and OpenAI modes does not change the API. Document ingestion uses a functional Reactor `Flux` pipeline: scan source files, extract text, resolve title, chunk content, then index chunks for retrieval.
 
@@ -107,7 +108,7 @@ Manual corrections made during the session:
 - Kept local deterministic retrieval as the default path so the project runs without credentials.
 - Added Spring AI/OpenAI as an optional profile instead of hard-wiring it into the controller.
 - Replaced Markdown-only loading with a Tika-backed Flux ingestion pipeline.
-- Removed Java text-block prompts and moved prompts into composed string builders/constants.
+- Externalized OpenAI prompt templates into `src/main/resources/prompts` and render them via `PromptTemplateRenderer`.
 - Kept answer generation source-grounded instead of free-form to avoid hallucinated company policy.
 - Disabled non-chat Spring AI model auto-configurations so local tests do not require OpenAI credentials.
 

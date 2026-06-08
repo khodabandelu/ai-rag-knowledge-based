@@ -16,6 +16,7 @@ The default profile is `local`, which uses deterministic retrieval and answer co
 - `src/main/java/com/mahdi/aisample/docs`: document model, Tika extraction, Flux ingestion, title resolution, and chunking.
 - `src/main/java/com/mahdi/aisample/retrieval`: retrieval abstraction and keyword implementation.
 - `src/main/java/com/mahdi/aisample/answering`: answer contract, local answer service, OpenAI answer service, and conversation memory.
+- `src/main/resources/prompts`: OpenAI prompt templates for answering and title resolution.
 - `src/test/java/com/mahdi/aisample`: unit and API tests.
 
 ## Run Commands
@@ -37,7 +38,7 @@ export OPENAI_API_KEY='your-api-key'
 - Keep HTTP controllers thin.
 - Do not put retrieval logic in controllers.
 - Keep the local deterministic path usable even when adding LLM features.
-- Do not reintroduce Java text-block prompts; use prompt builders/constants or external prompt resources.
+- Do not reintroduce Java text-block prompts or large inline prompt strings; use `src/main/resources/prompts` templates.
 - Do not commit API keys or secrets.
 - Add tests for each behavior change.
 - If adding new docs, update `agentic-brain/EVALS.md` with at least one question.

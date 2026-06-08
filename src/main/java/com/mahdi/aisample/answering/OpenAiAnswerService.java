@@ -1,5 +1,6 @@
 package com.mahdi.aisample.answering;
 
+import com.mahdi.aisample.prompt.PromptTemplateRenderer;
 import com.mahdi.aisample.retrieval.RetrievalResult;
 import com.mahdi.aisample.retrieval.Retriever;
 import org.springframework.ai.chat.client.ChatClient;
@@ -8,27 +9,31 @@ import org.springframework.stereotype.Service;
 
 import java.text.DecimalFormat;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Profile("openai")
 public class OpenAiAnswerService implements AnswerService {
     private static final int SOURCE_LIMIT = 3;
     private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.00");
-    private static final String SYSTEM_PROMPT = String.join(" ",
-            "You are NovaPay's internal company knowledge bot.",
-            "Answer only from the provided company context.",
-            "Use conversation memory only to understand follow-up references, not as a source of policy facts.",
-            "If the context does not contain the answer, say that the information is not in the knowledge base.",
-            "Keep answers concise and do not invent policy, product, or support details.");
 
     private final Retriever retriever;
     private final ConversationMemory memory;
     private final ChatClient chatClient;
+    private final PromptTemplateRenderer promptTemplateRenderer;
 
-    public OpenAiAnswerService(Retriever retriever, ConversationMemory memory, ChatClient.Builder chatClientBuilder) {
+    public OpenAiAnswerService(
+            Retriever retriever,
+            ConversationMemory memory,
+            ChatClient.Builder chatClientBuilder,
+            PromptTemplateRenderer promptTemplateRenderer
+    ) {
         this.retriever = retriever;
         this.memory = memory;
-        this.chatClient = chatClientBuilder.defaultSystem(SYSTEM_PROMPT).build();
+        this.promptTemplateRenderer = promptTemplateRenderer;
+        this.chatClient = chatClientBuilder
+                .defaultSystem(promptTemplateRenderer.render("answer-system.st", Map.of()))
+                .build();
     }
 
     @Override
@@ -59,18 +64,11 @@ public class OpenAiAnswerService implements AnswerService {
     }
 
     private String userPrompt(String question, String sessionId, List<RetrievalResult> selectedResults) {
-        return String.join("\n",
-                "Question:",
-                question,
-                "",
-                "Recent conversation:",
-                conversationContext(sessionId),
-                "",
-                "Retrieved company context:",
-                retrievedContext(selectedResults),
-                "",
-                "Write the best answer using only the retrieved company context.",
-                "Do not cite source names in the answer body because sources are returned separately by the API.");
+        return promptTemplateRenderer.render("answer-user.st", Map.of(
+                "question", question,
+                "conversation", conversationContext(sessionId),
+                "context", retrievedContext(selectedResults)
+        ));
     }
 
     private List<RetrievalResult> selectRelevantResults(List<RetrievalResult> results) {
